@@ -1,0 +1,153 @@
+name: audestation
+base: core26
+version: '0.1'
+platforms:
+  amd64:
+#  arm64:
+summary: PlayStation Emulator
+description: |
+ AudeStation is an simulator/emulator of the Sony PlayStation(TM) console, focusing on playability, speed, and long-term maintainability.
+grade: stable
+confinement: strict
+icon: io.github.kyuyrii.AudeStation.png
+
+apps:
+  audestation:
+    command: usr/bin/audestation-qt
+    desktop: usr/share/applications/io.github.kyuyrii.AudeStation.desktop
+    common-id: io.github.kyuyrii.AudeStation
+    environment:
+      QT_QPA_PLATFORMTHEME: xdgdesktopportal
+      HOME: $SNAP_USER_COMMON
+    extensions: [kde-neon-6]
+    plugs:
+      - screen-inhibit-control
+      - home
+      - removable-media
+      - mount-observe
+      - joystick
+      - bluez
+      - udisks2
+
+layout:
+  /usr/share/alsa:
+    symlink: $SNAP/kf6/usr/share/alsa
+
+plugs:
+  shared-memory:
+    private: true
+
+parts:
+  zstd:
+    plugin: cmake
+    source: https://github.com/meta/zstd.git
+    source-tag: v1.6.0
+    cmake-parameters:
+      - -DCMAKE_INSTALL_PREFIX=/usr
+      - -DCMAKE_BUILD_TYPE=Release
+
+  lunasvg:
+    after: [zstd]
+    plugin: cmake
+    source: https://github.com/sammycage/lunasvg.git
+    source-commit: 9af1ac7b90658a279b372add52d6f77a4ebb482c
+#    source-tag: v2.4.1
+    cmake-parameters:
+      - -DCMAKE_INSTALL_PREFIX=/usr
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_SHARED_LIBS=ON
+      - -DLUNASVG_BUILD_EXAMPLES=OFF
+
+  soundtouch:
+    after: [lunasvg]
+    plugin: cmake
+    source: https://codeberg.org/soundtouch/soundtouch.git
+    source-tag: 2.4.1
+    build-packages:
+      - clang
+      - lld
+    cmake-parameters:
+      - -DCMAKE_INSTALL_PREFIX=/usr
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON
+      - -DBUILD_SHARED_LIBS=ON
+      - -DSOUNDTOUCH_DLL=ON
+      - -DSOUNDSTRETCH=OFF
+      - -DCMAKE_C_COMPILER=clang
+      - -DCMAKE_CXX_COMPILER=clang++
+      - -DCMAKE_EXE_LINKER_FLAGS_INIT=-fuse-ld=lld
+      - -DCMAKE_MODULE_LINKER_FLAGS_INIT=-fuse-ld=lld
+      - -DCMAKE_SHARED_LINKER_FLAGS_INIT=-fuse-ld=lld
+
+  spirv-cross:
+    after: [soundtouch]
+    plugin: cmake
+    source: https://github.com/KhronosGroup/SPIRV-Cross.git
+    source-depth: "1"
+    source-tag: vulkan-sdk-1.3.290.0
+    cmake-parameters:
+      - -DCMAKE_INSTALL_PREFIX=/usr
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DSPIRV_CROSS_SHARED=ON
+      - -DSPIRV_CROSS_STATIC=OFF
+      - -DSPIRV_CROSS_CLI=OFF
+      - -DSPIRV_CROSS_ENABLE_TESTS=OFF
+      - -DSPIRV_CROSS_ENABLE_GLSL=ON
+      - -DSPIRV_CROSS_ENABLE_HLSL=OFF
+      - -DSPIRV_CROSS_ENABLE_MSL=OFF
+      - -DSPIRV_CROSS_ENABLE_CPP=OFF
+      - -DSPIRV_CROSS_ENABLE_REFLECT=OFF
+      - -DSPIRV_CROSS_ENABLE_C_API=ON
+      - -DSPIRV_CROSS_ENABLE_UTIL=ON
+
+  shaderc:
+    after: [spirv-cross]
+    plugin: cmake
+    source: https://github.com/google/shaderc.git
+    source-tag: v2026.4
+    override-pull: |
+      craftctl default
+      ./utils/git-sync-deps
+    cmake-parameters:
+      - -DCMAKE_INSTALL_PREFIX=/usr
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DSHADERC_SKIP_TESTS=ON
+      - -DSHADERC_SKIP_EXAMPLES=ON
+      - -DSHADERC_SKIP_COPYRIGHT_CHECK=ON
+
+  audestation:
+    after: [shaderc]
+    plugin: cmake
+    source: https://github.com/Kyuyrii/AudeStation.git
+    source-tag: $SNAPCRAFT_PROJECT_VERSION
+    build-packages:
+      - clang
+      - lld
+      - ninja-build
+      - libpng-dev
+      - libfreetype-dev
+      - libcpuinfo-dev
+      - libcurl4-openssl-dev
+      - libudev-dev
+      - libbacktrace-dev
+      - libdbus-1-dev
+      - libsdl2-dev
+    cmake-generator: Ninja
+    cmake-parameters:
+      - -DCMAKE_INSTALL_PREFIX=/usr
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_TESTS=OFF
+      - -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF
+      - -DCMAKE_C_COMPILER=clang
+      - -DCMAKE_CXX_COMPILER=clang++
+      - -DCMAKE_MODULE_LINKER_FLAGS_INIT=-fuse-ld=lld
+      - -DCMAKE_SHARED_LINKER_FLAGS_INIT=-fuse-ld=lld
+
+  dependencies:
+    after: [audestation]
+    plugin: nil
+    stage-packages:
+      - libbacktrace0
+      - libcpuinfo0
+      - libsdl2-2.0-0
+      - libsdl2-classic
