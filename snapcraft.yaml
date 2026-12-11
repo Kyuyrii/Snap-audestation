@@ -1,15 +1,13 @@
 name: audestation
 base: core26
-version: '0.1'
+version: '0.2'
+adopt-info: audestation
 platforms:
   amd64:
-#  arm64:
-summary: PlayStation Emulator
-description: |
- AudeStation is an simulator/emulator of the Sony PlayStation(TM) console, focusing on playability, speed, and long-term maintainability.
+  arm64:
 grade: stable
 confinement: strict
-icon: io.github.kyuyrii.AudeStation.png
+icon: io.github.kyuyrii.AudeStation.svg
 
 apps:
   audestation:
@@ -17,7 +15,6 @@ apps:
     desktop: usr/share/applications/io.github.kyuyrii.AudeStation.desktop
     common-id: io.github.kyuyrii.AudeStation
     environment:
-      QT_QPA_PLATFORMTHEME: xdgdesktopportal
       HOME: $SNAP_USER_COMMON
     extensions: [kde-neon-6]
     plugs:
@@ -120,6 +117,7 @@ parts:
     plugin: cmake
     source: https://github.com/Kyuyrii/AudeStation.git
     source-tag: $SNAPCRAFT_PROJECT_VERSION
+    parse-info: [metainfo/io.github.kyuyrii.AudeStation.metainfo.xml]
     build-packages:
       - clang
       - lld
