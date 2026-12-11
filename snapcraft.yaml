@@ -1,6 +1,6 @@
 name: audestation
 base: core26
-version: '0.2'
+version: '0.3'
 adopt-info: audestation
 platforms:
   amd64:
